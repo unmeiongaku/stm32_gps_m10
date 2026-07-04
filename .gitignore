@@ -1,0 +1,5 @@
+.metadata
+stm32_gps_m10/.settings/
+stm32_gps_m10/Core/
+stm32_gps_m10/Debug/
+stm32_gps_m10/Drivers/
