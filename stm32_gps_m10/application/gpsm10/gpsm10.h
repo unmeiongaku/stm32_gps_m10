@@ -27,29 +27,40 @@ typedef struct{
 	char EW;
 }gps_location_t;
 
-typedef struct{
-	float altitude;
-	char unit;
-	float Geoid;
-}gps_altitude_t;
+typedef struct
+{
+    float altitude;
+    char altitude_unit;
+
+    float geoid;
+    char geoid_unit;
+} gps_altitude_t;
 
 
 typedef struct{
-	uint8_t buffer[128];
-	uint8_t buff_lenght;
-	uint8_t index;
-	//GPS_GNRMC
-	gps_time_t time;
-	bool status;
-	gps_location_t location;
-	float speed; //knot
-	float COG; //Course over ground
-	float mag;
-	char mode;
-	char navStatus;
-	char CS[2];
-	float course;
-	bool isReadyforRead;
+    uint8_t buffer[128];
+    uint8_t buff_lenght;
+    uint8_t index;
+
+    gps_time_t time;
+
+    bool status;
+
+    gps_location_t location;
+
+    float speed;        // knot
+    float course;       // COG
+
+    float mag;          // Magnetic variation
+    char  mag_dir;      // E/W
+
+    char mode;          // A,D,E,N...
+    char navStatus;     // A,V,C,U...
+
+    char CS[3];         // "0C"
+
+    bool isReadyforRead;
+
 }gps_GNRMC_decode_t;
 
 typedef struct{
@@ -81,7 +92,7 @@ typedef struct{
 	uint8_t fix_quality;
 	uint8_t satellites;
 	float HDOP;
-	char CS[2];
+	char CS[3];
 	float lastDGPS;
 	bool isReadyforRead;
 }gps_GNGGA_decode_t;
@@ -90,10 +101,12 @@ typedef struct{
 	gps_GNRMC_decode_t GNRMC;
 	gps_GNVTG_decode_t GNVTG;
 	gps_GNGGA_decode_t GNGGA;
+	bool isGPSReady;
 }gps_decode_t;
 
 uint8_t gps_init();
-uint8_t gps_decode();
+void gps_decode();
+void is_GPS_ready_for_read(bool gps);
 uint8_t gps_GNRMC_decode(uint8_t *buf, gps_GNRMC_decode_t *rmc);
 uint8_t gps_GNVTG_decode(uint8_t *buf, gps_GNVTG_decode_t *vtg);
 uint8_t gps_GNGGA_decode(uint8_t *buf, gps_GNGGA_decode_t *gga);

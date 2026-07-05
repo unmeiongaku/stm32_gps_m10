@@ -63,53 +63,67 @@ int gps_uart_init(gps_uart_drv_t *drv)
     return 0;
 }
 
+bool is_gps_uart_ready(){
+    char *p = strchr((char *)s_gps_uart_drv->rx_dma_buffer, ',');
+
+    if (p) p = strchr(p + 1, ',');
+
+    return (p && *(p + 1) == 'A');
+}
+
 void gps_uart_put_buffer(UART_HandleTypeDef *huart){
+
+		HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+		//is_GPS_ready_for_read(true);
 		s_gps_uart_drv->receive_lenght = 1024 - huart->hdmarx->Instance->NDTR;
-		    /* Copy DMA buffer -> Circular buffer */
+		/* Copy DMA buffer -> Circular buffer */
 		char *start;
 		char *end;
 		uint16_t len;
-
+		/*Is GPS ready ?*/
 		/* GNRMC */
 		start = strstr((char *)s_gps_uart_drv->rx_dma_buffer, "$GNRMC");
 		if (start)
 		{
-		    end = strstr(start, "\r\n");
-		    if (end)
-		    {
-		        len = end - start;
-		        s_gps_uart_drv->RMClenght = len;
-		        memcpy(s_gps_uart_drv->rx_RMC_buf, start, len);
-		        s_gps_uart_drv->rx_RMC_buf[len] = '\0';
-		    }
+			end = strstr(start, "\r\n");
+			if (end)
+			{
+				len = end - start;
+				s_gps_uart_drv->RMClenght = len;
+				memcpy(s_gps_uart_drv->rx_RMC_buf, start, len);
+				s_gps_uart_drv->rx_RMC_buf[len] = '\0';
+			}
 		}
+
+		/*using for checking*/
+
 
 		/* GNVTG */
 		start = strstr((char *)s_gps_uart_drv->rx_dma_buffer, "$GNVTG");
 		if (start)
 		{
-		    end = strstr(start, "\r\n");
-		    if (end)
-		    {
-		        len = end - start;
-		        s_gps_uart_drv->VTGlenght = len;
-		        memcpy(s_gps_uart_drv->rx_VTG_buf, start, len);
-		        s_gps_uart_drv->rx_VTG_buf[len] = '\0';
-		    }
+			end = strstr(start, "\r\n");
+			if (end)
+			{
+				len = end - start;
+				s_gps_uart_drv->VTGlenght = len;
+				memcpy(s_gps_uart_drv->rx_VTG_buf, start, len);
+				s_gps_uart_drv->rx_VTG_buf[len] = '\0';
+			}
 		}
 
 		/* GNGGA */
 		start = strstr((char *)s_gps_uart_drv->rx_dma_buffer, "$GNGGA");
 		if (start)
 		{
-		    end = strstr(start, "\r\n");
-		    if (end)
-		    {
-		        len = end - start;
-		        s_gps_uart_drv->GGAlenght = len;
-		        memcpy(s_gps_uart_drv->rx_GGA_buf, start, len);
-		        s_gps_uart_drv->rx_GGA_buf[len] = '\0';
-		    }
+			end = strstr(start, "\r\n");
+			if (end)
+			{
+				len = end - start;
+				s_gps_uart_drv->GGAlenght = len;
+				memcpy(s_gps_uart_drv->rx_GGA_buf, start, len);
+				s_gps_uart_drv->rx_GGA_buf[len] = '\0';
+			}
 		}
 		/*Send to gps_decode*/
 		for(uint8_t i =0;i<=s_gps_uart_drv->RMClenght;i++){
@@ -121,11 +135,8 @@ void gps_uart_put_buffer(UART_HandleTypeDef *huart){
 		for(uint8_t i =0;i<=s_gps_uart_drv->VTGlenght;i++){
 			gps_GNVTG_buffer(s_gps_uart_drv->rx_VTG_buf[i], i, s_gps_uart_drv->VTGlenght);
 		}
-		gps_decode();
-		s_gps_uart_drv->rx_completed = true;
 		memset(s_gps_uart_drv->rx_dma_buffer, 0, sizeof(s_gps_uart_drv->rx_dma_buffer));
 		/* Restart DMA */
-		s_gps_uart_drv->rx_completed = false;
 		HAL_UARTEx_ReceiveToIdle_DMA(
 				s_gps_uart_drv->huart,
 				s_gps_uart_drv->rx_dma_buffer,
